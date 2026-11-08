@@ -35,6 +35,13 @@ unions), server instructions, read-only annotations, warnings, and the answer si
 
 Save `before.json`. Every claim in the final report comes from a file like it.
 
+If the server is already in use, start with what it actually cost: `scripts/usage.py <server>` reads Claude Code
+transcripts and reports calls and answer sizes per tool (text and image tokens). Slim what dominates there.
+
+For local servers, also look at memory: every Claude Code session starts its own stdio process, and a server listed
+both in a plugin and in a project `.mcp.json` runs twice. Count processes per session and check their footprint
+(`footprint <pid>` on macOS) before blaming the server itself.
+
 ### 2. Diagnose
 
 Read `references/patterns.md` and match what you measured to causes. The usual suspects, roughly by payoff:
@@ -115,6 +122,8 @@ slimmer but an agent task regressed, the change is not done.
 - `references/sdk-notes.md` — Python (`mcp` 1.x/2.x) and TypeScript specifics: structured output, schema
   noise, sync tools, error visibility
 - `references/verify.md` — agent runs, eval sets, reading transcripts, what counts as a regression
-- `references/case-yandex-tracker.md` — a full worked example: 71 → 9 tools, ~24.8k → ~1.2k tokens
+- `references/case-yandex-tracker.md` — a server written lean: 9 tools, ~1.2k tokens vs 71 / ~24.8k for the official one
+- `references/case-chrome-devtools.md` — a config-only diet of a popular server: real usage, screenshots, snapshots, RAM
 - `scripts/measure.py` — definitions and answers for one or many servers (stdlib only)
 - `scripts/agent_run.py` — one server, real Claude Code runs, calls/errors/tokens/cost
+- `scripts/usage.py` — what a server actually cost: calls and answer sizes per tool from Claude Code transcripts

@@ -84,6 +84,12 @@ sane range and `page` to ≥ 1; reject or ignore negative counts.
 **Evidence.** Claude Code warns above 10k tokens, caps at 25k, saves text over 50k characters to a file.
 `comments=-1` in Python silently returned all-but-first via `[-(-1):]`.
 
+### Images: size by the long side
+**What.** Claude fits an image's long side into 1568 px and charges ≈ width × height / 750. Limit the dimension that
+ends up longest, usually through the viewport or window size, not the width.
+**Evidence.** chrome-devtools-mcp's headless viewport was 1200×2029: `--screenshot-max-width 1024` saved nothing,
+`--viewport 1280x800` saved 30% per screenshot (`case-chrome-devtools.md`). WebP/JPEG shrink the payload, not the tokens.
+
 ### Local files for binary content
 **What.** Download images from attachments to a temp path and return the path; the agent opens it with its
 own file reader.

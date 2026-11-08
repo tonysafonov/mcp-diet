@@ -32,9 +32,11 @@ Values like ${VAR} in the config are taken from the environment, so secrets stay
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import threading
@@ -239,12 +241,54 @@ def count_tokens_exact(tools: list[dict], model: str) -> int | None:
         return None
 
 
-def call_text(server, name: str, args: dict) -> str:
+def image_dims(data: bytes) -> tuple[int, int] | None:
+    """Width and height of a PNG, JPEG or WebP from its header."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return struct.unpack(">II", data[16:24])
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i < len(data) - 9:
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            if data[i + 1] in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack(">HH", data[i + 5:i + 9])
+                return w, h
+            i += 2 + struct.unpack(">H", data[i + 2:i + 4])[0]
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        kind = data[12:16]
+        if kind == b"VP8X":
+            return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+        if kind == b"VP8 ":
+            w, h = struct.unpack("<HH", data[26:30])
+            return w & 0x3FFF, h & 0x3FFF
+        if kind == b"VP8L":
+            bits = int.from_bytes(data[21:25], "little")
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    return None
+
+
+def image_tokens(b64: str) -> int:
+    """Claude's estimate for an image: width * height / 750 after fitting the long side into 1568 px."""
+    try:
+        dims = image_dims(base64.b64decode(b64[:65536] + "=" * (-len(b64[:65536]) % 4)))
+    except Exception:  # noqa: BLE001
+        dims = None
+    if not dims:
+        return 0
+    w, h = dims
+    scale = min(1.0, 1568 / max(w, h))
+    return int(w * scale * h * scale / 750)
+
+
+def call_result(server, name: str, args: dict) -> tuple[str, int]:
+    """Text of a tool result and the estimated tokens of any images in it."""
     answer = server.request("tools/call", {"name": name, "arguments": args})
     if "error" in answer:
-        return f"PROTOCOL ERROR {answer['error']}"
-    result = answer.get("result", {})
-    return "".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")
+        return f"PROTOCOL ERROR {answer['error']}", 0
+    content = answer.get("result", {}).get("content", [])
+    text = "".join(c.get("text", "") for c in content if c.get("type") == "text")
+    return text, sum(image_tokens(c.get("data", "")) for c in content if c.get("type") == "image")
 
 
 def main() -> None:
@@ -306,7 +350,7 @@ def main() -> None:
                   f"{h['titles']:>4} {h['nullable_unions']:>4} {h['params']:>4}")
 
     if cases:
-        print("\n## answers (characters returned)")
+        print("\n## answers (characters returned; + estimated image tokens)")
         cols = [n for n in names if n in live]
         print("| question | " + " | ".join(cols) + " |")
         print("|---" * (len(cols) + 1) + "|")
@@ -317,11 +361,20 @@ def main() -> None:
                 if not calls:
                     row[name] = None
                     continue
-                texts = [call_text(live[name], tool, a) for tool, a in calls]
-                row[name] = sum(map(len, texts))
-                row[f"{name}_sample"] = " / ".join(t[:300] for t in texts)
+                parts = [call_result(live[name], tool, a) for tool, a in calls]
+                row[name] = sum(len(t) for t, _ in parts)
+                row[f"{name}_image_tokens"] = sum(i for _, i in parts)
+                row[f"{name}_tokens_est"] = est(row[name]) + row[f"{name}_image_tokens"]
+                row[f"{name}_sample"] = " / ".join(t[:300] for t, _ in parts)
             results["answers"].append(row)
-            print(f"| {question} | " + " | ".join("-" if row[n] is None else f"{row[n]:,}" for n in cols) + " |")
+
+            def cell(n: str) -> str:
+                if row[n] is None:
+                    return "-"
+                img = row[f"{n}_image_tokens"]
+                return f"{row[n]:,}" + (f" (+{img:,} img tok)" if img else "")
+
+            print(f"| {question} | " + " | ".join(cell(n) for n in cols) + " |")
 
     for server in live.values():
         server.close()
