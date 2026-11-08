@@ -1,0 +1,10 @@
+{
+  "read one item": {
+    "mine": [["get_item", {"id": "ITEM-1"}]],
+    "official": [["items_get", {"item_id": "ITEM-1"}]]
+  },
+  "search": {
+    "mine": [["search_items", {"query": "open bugs"}]],
+    "official": [["items_search", {"query": "open bugs", "per_page": 50}]]
+  }
+}

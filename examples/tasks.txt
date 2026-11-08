@@ -1,0 +1,4 @@
+What's assigned to me, and which of it is oldest?
+Summarise ITEM-1 with its last comments.
+Find open bugs updated this week and group them by assignee.
+Look up ITEM-999999 and tell me what happened.

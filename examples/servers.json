@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mine": {
+      "command": "uvx",
+      "args": ["my-mcp-server"],
+      "env": { "MY_API_KEY": "${MY_API_KEY}" }
+    },
+    "official": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${MY_API_KEY}" }
+    }
+  }
+}
