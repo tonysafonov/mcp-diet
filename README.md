@@ -17,6 +17,12 @@ claude plugin marketplace add tonysafonov/skills
 claude plugin install mcp-diet@tonysafonov
 ```
 
+Then run `/mcp-diet:mcp-diet`, or ask in plain words ("my MCP eats tokens"). Claude Code prefixes plugin
+commands with the plugin name.
+
+**Updates:** Claude Code starts third-party marketplaces with auto-update off. Turn it on in `/plugin` →
+Marketplaces → tonysafonov → Enable auto-update, or update by hand with `claude plugin update mcp-diet@tonysafonov`.
+
 **Any agent that reads `SKILL.md`** (Codex, Cursor, others): copy `skills/mcp-diet/` into the agent's skills folder, or point the agent at `skills/mcp-diet/SKILL.md`.
 
 The scripts need only Python 3.10+ (standard library). `agent_run.py` needs the `claude` CLI.
@@ -117,6 +123,8 @@ Full numbers and the trade-offs left open: [case-yandex-tracker.md](skills/mcp-d
 - [verify.md](skills/mcp-diet/references/verify.md) — agent runs, eval sets, regressions
 - [case-yandex-tracker.md](skills/mcp-diet/references/case-yandex-tracker.md) — the full worked example
 - [case-chrome-devtools.md](skills/mcp-diet/references/case-chrome-devtools.md) — slimming a server you don't own, through flags and client config
+
+Part of [tonysafonov/skills](https://github.com/tonysafonov/skills): agent skills that measure before they claim.
 
 ## License
 
