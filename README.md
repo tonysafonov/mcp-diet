@@ -4,7 +4,7 @@
 
 An agent skill that measures what an MCP server costs an agent (tool definitions loaded every session, answers that flood the window, missing instructions that hide it from tool search), cuts it with patterns that have numbers behind them, and proves the slimmer server still works by running real tasks through Claude Code.
 
-Built while slimming a Yandex Tracker server from the official **71 tools / ~24.8k tokens** of definitions to **9 tools / ~1.2k tokens**, with answers 1.4–30× smaller and the same tasks passing. [The case study](skills/mcp-diet/references/case-yandex-tracker.md).
+Built while slimming Yandex Tracker's MCP server from the official **71 tools / ~24.8k tokens** of definitions to **9 tools / ~1.2k tokens**, with answers 1.4–30× smaller and the same tasks passing. The result is published as [yandex-tracker-mcp-lite](https://github.com/tonysafonov/yandex-tracker-mcp-lite); [the case study](#case-yandex-tracker-71-tools-to-9) is below.
 
 `mcp-builder` builds servers. `mcp-diet` measures and slims them.
 
@@ -78,9 +78,36 @@ python3 skills/mcp-diet/scripts/agent_run.py --config servers.json --server lite
 ## Why it exists
 
 - **Definitions are paid on every request** in clients that load tools up front, and searched over in clients that don't. A 71-tool server costs ~25k tokens before the user says anything.
-- **Answers are the cost nobody measures.** The same 12-issue search returned 918 characters from one server and 37,823 from another.
+- **Answers are the cost nobody measures.** The same 12-issue search returned 918 characters from one server and 27,785 from another.
 - **Tool search changed the rules.** With Claude Code's tool search only tool names and server instructions load up front — and the most popular servers ship no instructions, or instructions past the cut-off.
 - **"Smaller" is not "better" until an agent proves it.** Every change here is checked by real runs, not just unit tests.
+
+## Case: Yandex Tracker, 71 tools to 9
+
+[yandex-tracker-mcp-lite](https://github.com/tonysafonov/yandex-tracker-mcp-lite) is the server this skill came out of. Install it with `uvx yandex-tracker-mcp-lite setup`. It was measured on one organisation on 2026-11-08 against the official server (`mcp.tracker.yandex.net`) and the most popular community server, [aikts/yandex-tracker-mcp](https://github.com/aikts/yandex-tracker-mcp).
+
+**Tool definitions** (what the model sees in every session; tokens estimated at 3.3 characters per token):
+
+| | tools | ≈ tokens | server instructions |
+|---|---|---|---|
+| official | 71 | 24,776 | none |
+| aikts | 55 | 20,675 | 4,961 chars, past Claude Code's 4,096 cut |
+| **lite** | **9** | **1,225** | 355 chars |
+
+**Answers** (characters returned for the same question):
+
+| question | official | aikts | lite |
+|---|---|---|---|
+| read an issue | 707 | 2,561 | 511 |
+| issue + last 5 comments | 1,454 | 4,000 (2 calls) | 691 |
+| search a queue (12 issues) | 3,537 | 27,785 | 918 |
+| available transitions | 1,022 | 210 | 31 |
+
+**What made the difference:** 8 workflow tools plus one `call_api` escape hatch for the rest of the API; `get_issue` returns comments, attachments and history in one call; query-language help appears only when a query fails; references are collapsed to display names and answers are compact; the server instructions name the product in Russian and English so tool search finds it; pydantic `title` keys and nullable unions are stripped from schemas.
+
+**Agent check:** `claude -p` with only the lite server and a Russian request ("Что у меня сейчас открыто в трекере? Какая из открытых задач самая старая, и есть ли в ней комментарии?"). Tool search found the server: 3 tool calls, no errors, correct answer, $0.24.
+
+Full numbers and the trade-offs left open: [case-yandex-tracker.md](skills/mcp-diet/references/case-yandex-tracker.md). A second case, a config-only diet for Google's chrome-devtools-mcp (where screenshots and snapshots, not definitions, were the cost): [case-chrome-devtools.md](skills/mcp-diet/references/case-chrome-devtools.md).
 
 ## References in the skill
 
@@ -89,6 +116,7 @@ python3 skills/mcp-diet/scripts/agent_run.py --config servers.json --server lite
 - [sdk-notes.md](skills/mcp-diet/references/sdk-notes.md) — Python `mcp` 1.x/2.x and TypeScript specifics
 - [verify.md](skills/mcp-diet/references/verify.md) — agent runs, eval sets, regressions
 - [case-yandex-tracker.md](skills/mcp-diet/references/case-yandex-tracker.md) — the full worked example
+- [case-chrome-devtools.md](skills/mcp-diet/references/case-chrome-devtools.md) — slimming a server you don't own, through flags and client config
 
 ## License
 

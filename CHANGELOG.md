@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — 2026-12-05
+
+First public release on GitHub.
+
+- `scripts/usage.py`: what a server's answers actually cost, read from Claude Code transcripts.
+- `scripts/measure.py`: counts image tokens the way Claude resizes them.
+- Second case: a config-only diet for chrome-devtools-mcp (screenshots, snapshots, RAM).
+- README: the Yandex Tracker case with its numbers and a link to the published server.
+
 ## 0.1.0 — 2026-11-08
 
 First release.

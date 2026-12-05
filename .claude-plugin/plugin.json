@@ -1,6 +1,6 @@
 {
   "name": "mcp-diet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Measure and cut what an MCP server costs an agent's context: tool definitions, answers, server instructions for tool search. Before/after numbers, slimming patterns, and a real-agent check that the slimmer server still works.",
   "author": {
     "name": "Anton Safonov",
