@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 — 2026-12-05
+
+- The skill description now opens with the question it answers, so it reads well in the `/` menu.
+
 ## 0.2.0 — 2026-12-05
 
 First public release on GitHub.
